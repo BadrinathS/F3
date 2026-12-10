@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F³: Flexible Feed-Forward Models</title>
+  <meta name="description"
+    content="F³ trains a feed-forward scene reconstruction model once and lets you shrink its capacity at inference by simple latent truncation.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="static/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="static/css/style.css?v=29">
+</head>
+
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">F<sup>3</sup></a>
+      <div class="nav-links">
+        <a href="#demo">Demo</a>
+        <a href="#method">Method</a>
+        <a href="#mix">Mix &amp; match</a>
+        <a href="#results">Results</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="wrap">
+      <p class="venue">3DV 2027</p>
+      <h1><span class="f3">F<sup>3</sup></span>: Flexible Feed-Forward Models<br class="br-wide"> for Scene
+        Reconstruction</h1>
+      <p class="tagline">Train once. Adapt at inference.</p>
+      <p class="authors">
+        <span class="author"><a href="https://badrinaths.github.io/">Badrinath Singhal</a><sup>1*</sup></span>
+        <span class="author"><a href="https://danishsyedm.github.io/">Syed Mohammed Danish</a><sup>1*</sup></span>
+        <span class="author"><a href="https://scholar.google.com/citations?user=gXY3vT4AAAAJ&amp;hl=en">Sreehari Iyer</a><sup>1</sup></span>
+        <span class="author"><a href="https://ankitdhim.github.io/">Ankit Dhiman</a><sup>1,2</sup></span>
+        <span class="author"><a href="https://cds.iisc.ac.in/faculty/venky/">R. Venkatesh Babu</a><sup>1</sup></span>
+      </p>
+      <p class="affil">
+        <span><sup>1</sup><a href="https://val.cds.iisc.ac.in/index.html">Vision and AI Lab</a>,
+          <a href="https://www.iisc.ac.in/">Indian Institute of Science</a>, Bangalore</span>
+        <span class="affil-sep" aria-hidden="true">·</span>
+        <span><sup>2</sup>Samsung R&amp;D Institute India, Bangalore</span>
+      </p>
+      <p class="equal">* Equal contribution</p>
+      <div class="buttons">
+        <!-- TODO(links): set href, then remove class "disabled", aria-disabled and the "Coming soon" tag -->
+        <a class="btn disabled" href="#" aria-disabled="true">Paper (PDF) <span class="soon">Coming soon</span></a>
+        <a class="btn disabled" href="#" aria-disabled="true">arXiv <span class="soon">Coming soon</span></a>
+        <a class="btn disabled" href="#" aria-disabled="true">Code <span class="soon">Coming soon</span></a>
+        <a class="btn primary" href="#demo">Try the demo ↓</a>
+      </div>
+    </div>
+    <div class="wrap wide">
+      <figure class="teaser teaser-fig">
+        <div id="teaser" class="teaser-svg"></div>
+        <figcaption><b>Left:</b> existing feed-forward models are trained for one capacity and must be retrained for
+          every compute budget. <b>Middle:</b> F³ trains a single model whose latents are ordered coarse to fine, so
+          the capacity is chosen at inference by truncation. <b>Right:</b> NoPoSplat on RealEstate10K, PSNR and renders
+          as the capacity changes.</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="wrap narrow">
+      <div class="tldr">
+        <span class="tldr-tag">TL;DR</span>
+        <p>Feed-forward reconstruction models have a fixed cost once trained. F³ teaches them a
+          <b>coarse-to-fine latent hierarchy</b> (Matryoshka-style nested MLPs) with <b>symmetric learning</b>, a
+          gradient-balancing rule, so a single model can be cut to any width at inference, with no retraining.
+        </p>
+      </div>
+      <h2>Abstract</h2>
+      <p>Feed-forward models have emerged as an alternative to per-scene optimization for scene reconstruction, enabling
+        fast inference through large-scale pretraining. However, their computational cost is fixed after training,
+        preventing a single model from adapting to the diverse resource constraints encountered across deployment
+        platforms. We introduce F³, a training framework that explicitly learns a coarse-to-fine latent hierarchy using
+        Matryoshka-style nested representations, enabling continuous inference-time capacity scaling through simple
+        latent truncation. To make such hierarchical representations effective in transformers, we propose symmetric
+        learning, a gradient-balancing strategy that equalizes optimization across all representation granularities.
+        Integrated into various existing state-of-the-art feed-forward reconstruction methods, we demonstrate that F³
+        consistently maintains high reconstruction fidelity even after a 25% reduction in model capacity.</p>
+    </div>
+  </section>
+
+  <!-- ================= interactive dial ================= -->
+  <section class="section tint" id="demo">
+    <div class="wrap wide">
+      <div class="section-head">
+        <h2>Truncating at inference</h2>
+        <p class="lede">Both rendered views apply the same truncation, keeping the first <i>m</i> hidden units of every
+          MLP. The pretrained model was not trained for truncation; F³ was. Switch between STORM on Waymo Open and
+          NoPoSplat on RealEstate10K.</p>
+      </div>
+
+      <div class="dial" id="dial">
+        <div class="dial-top">
+          <div class="seg-toggle model-switch" id="model-switch" role="tablist" aria-label="Choose a model"></div>
+          <div class="scene-picker" id="scene-picker" aria-label="Choose a scene"></div>
+        </div>
+        <div class="dial-rows">
+          <div class="dial-row">
+            <div class="net-panel">
+              <div class="net-head"><span class="net-title" data-role="base-title">STORM · MLP units</span><span
+                  class="net-sub" data-role="blocks">12 transformer blocks</span></div>
+              <canvas class="net" data-model="pretrained" aria-label="Pretrained model: hidden units per MLP block"></canvas>
+            </div>
+            <div class="render" id="render-pretrained">
+              <span class="pill dark" data-role="base-pill">STORM · naïve truncation</span>
+            </div>
+          </div>
+          <div class="dial-row">
+            <div class="net-panel">
+              <div class="net-head"><span class="net-title ours">F³ (ours) · MLP units</span><span class="net-sub"
+                  data-role="blocks">12 transformer blocks</span></div>
+              <canvas class="net" data-model="ours" aria-label="F3: hidden units per MLP block"></canvas>
+            </div>
+            <div class="render" id="render-ours">
+              <span class="pill purple">F³ (ours) · same weights, truncated</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dial-controls">
+          <div class="slider-block">
+            <div class="slider-label"><b>MLP width ratio <i>r</i> = <i>m</i>/<i>h</i></b> <span>coarse → fine</span></div>
+            <div class="slider-wrap"><span class="slider-hint" id="slider-hint" hidden>Drag to try other widths</span>
+            <input type="range" id="cap" min="0" max="1000" value="1000" step="1" aria-label="MLP width ratio"></div>
+            <div class="ticks" aria-hidden="true">
+              <span>1/32</span><span>1/16</span><span>1/8</span><span>1/4</span><span>1/2</span><span>1</span>
+            </div>
+          </div>
+          <div class="readout">
+            <div class="r-big" id="r-val">r = 1</div>
+            <div class="r-line" id="r-units"><i>m</i> = 3072 of <i>h</i> = 3072 hidden units per block</div>
+            <div class="r-line muted" id="r-cost">85.1M params · 3.19 TFLOPs</div>
+            <button class="btn small" id="play">▶ Play sweep</button>
+          </div>
+        </div>
+        <p class="dial-note"><span id="load-status">Loading…</span> STORM clips play the 2-second window it reconstructs; NoPoSplat clips move the camera between its two input views. Both play forward and back. Unit colour = activation std of that hidden unit on this scene (normalised per block); dark units carry the most information.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= method ================= -->
+  <section class="section" id="method">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Method</p>
+        <h2>Nested MLPs with symmetric learning</h2>
+      </div>
+      <figure class="method-card">
+        <div id="method-fig" class="method-fig"></div>
+        <figcaption>Both panels see the same sampled width at every step. Widths are sampled uniformly at random, as in training (in the F³ STORM run each width was sampled 16.5–16.9% of the time). The bars start from the expected tallies of 36 steps and keep updating. Segment heights use a square-root scale so the small coarse segments stay visible.</figcaption>
+      </figure>
+      <div class="three-col">
+        <div>
+          <h3>1 · Nested widths</h3>
+          <p>The $h$ hidden units of each transformer MLP are split into $K = 6$ disjoint segments
+            $S_k = \{\, j : m_{k-1} < j \le m_k \,\}$ at widths $m_1 < \dots < m_K = h$, i.e. width ratios
+            $r = m/h \in \{\tfrac{1}{32}, \dots, 1\}$. Truncating to $m_k$ keeps $W_1^{(l)}[1{:}m_k, :]$ and
+            $W_2^{(l)}[:, 1{:}m_k]$, i.e. segments $S_1, \dots, S_k$, so every smaller model is a slice of the larger one.</p>
+        </div>
+        <div>
+          <h3>2 · The imbalance</h3>
+          <p>With MatFormer-style training, a unit in $S_k$ is updated whenever the sampled width satisfies $m \ge m_k$:
+            $f(S_k) = \Pr[m \ge m_k] = (K - k + 1)/K$ under uniform sampling. Coarse units are updated in every step, the
+            finest in only $1/K$ of steps, so fine segments never learn to work on their own.</p>
+        </div>
+        <div>
+          <h3>3 · Symmetric learning</h3>
+          <p>F³ keeps the full forward pass for the sampled width $m_k$ but stops gradients to $S_1, \dots, S_{k-1}$, so
+            only the newly added segment $S_k$ is trained. Every segment is then updated equally often:
+            $f_{\mathrm{sym}}(S_k) = p(m_k) = 1/K$.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= mix & match ================= -->
+  <section class="section tint" id="mix">
+    <div class="wrap wide">
+      <div class="section-head">
+        <p class="eyebrow">Mix &amp; match</p>
+        <h2>Per-block width selection</h2>
+        <p class="lede">Each block samples its width independently during training. At inference, a model with any
+          per-layer width composition can be sampled to fit the compute available on a device.</p>
+      </div>
+      <figure class="teaser">
+        <div class="seg-toggle mix-switch" id="mix-switch" role="tablist" aria-label="Choose a model"></div>
+        <video id="mix-video" autoplay muted playsinline preload="auto" poster="static/media/mix/s25_poster.jpg"></video>
+        <figcaption><span class="mix-scene" id="mix-scene">STORM · Residential street</span> <span class="tap-hint">Tap the video to view it full screen.</span> Four per-block compositions:
+          taper, reverse taper, alternating 1/2–1/16 and a random mix. Each model plays three scenes in turn.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================= results ================= -->
+  <section class="section" id="results">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Results</p>
+        <h2>Reconstruction quality across widths</h2>
+        <p class="lede">Compared with naïve truncation of the pretrained model, a separately <b>retrained</b> model per
+          width, and MatFormer-style nested training. Numbers from the paper (Tabs. 1, 3, 4, 6).</p>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-top">
+          <div class="seg-toggle" id="chart-ds" role="tablist">
+            <button class="seg-btn active" data-ds="storm">STORM · Waymo</button>
+            <button class="seg-btn" data-ds="nopo">NoPoSplat · RE10K</button>
+            <button class="seg-btn" data-ds="mvsplat">MVSplat · RE10K</button>
+          </div>
+          <button class="link-btn" id="chart-table-toggle">Show as table</button>
+        </div>
+        <div class="legend" id="psnr-legend"></div>
+        <div class="chart" id="psnr-chart"></div>
+        <div class="chart-table" id="psnr-table" hidden></div>
+        <p class="chart-cap">PSNR (dB, higher is better) vs. MLP width ratio <i>r</i>, log scale.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= bibtex ================= -->
+  <section class="section" id="bibtex">
+    <div class="wrap narrow">
+      <h2>BibTeX</h2>
+      <!-- TODO(bibtex): replace this block with the citation after publication, e.g.
+      <div class="bib">
+        <button class="btn small copy" id="copy-bib">Copy</button>
+        <pre id="bib-text">@inproceedings{...}</pre>
+      </div>
+      -->
+      <p class="coming-soon">Coming soon.</p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="sf-title">F<sup>3</sup>: Flexible Feed-Forward Models for Scene Reconstruction</p>
+      <p class="sf-sub">Vision &amp; AI Lab (VAL), Indian Institute of Science <span aria-hidden="true">&nbsp;·&nbsp;</span> 3DV 2027</p>
+    </div>
+  </footer>
+
+  <script src="static/vendor/katex/katex.min.js"></script>
+  <script src="static/vendor/katex/auto-render.min.js"></script>
+  <script src="static/js/teaser.js?v=29"></script>
+  <script src="static/js/method.js?v=29"></script>
+  <script src="static/data/dial.js?v=29"></script>
+  <script src="static/js/main.js?v=29"></script>
+</body>
+
+</html>
